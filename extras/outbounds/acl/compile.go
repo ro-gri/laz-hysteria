@@ -161,8 +161,9 @@ func compileHostMatcher(addr string, geoLoader GeoLoader) (hostMatcher, string) 
 }
 
 // compileDomainMatcher compiles an exact or wildcard domain pattern.
-// The pattern must already be normalized.
+// Domain labels are normalized independently of the expression syntax.
 func compileDomainMatcher(pattern string) hostMatcher {
+	pattern = normalizeDomainPattern(pattern)
 	if strings.Contains(pattern, "*") {
 		return &domainMatcher{
 			Pattern: pattern,
@@ -176,8 +177,9 @@ func compileDomainMatcher(pattern string) hostMatcher {
 }
 
 // compileSuffixMatcher compiles a domain suffix pattern.
-// The pattern must already be normalized.
+// Domain labels are normalized independently of the expression syntax.
 func compileSuffixMatcher(suffix string) (hostMatcher, string) {
+	suffix = normalizeDomain(suffix)
 	if len(suffix) == 0 {
 		return nil, "empty domain suffix"
 	}

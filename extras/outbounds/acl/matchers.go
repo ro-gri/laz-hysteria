@@ -3,8 +3,6 @@ package acl
 import (
 	"net"
 	"strings"
-
-	"golang.org/x/net/idna"
 )
 
 const (
@@ -39,10 +37,7 @@ type domainMatcher struct {
 }
 
 func (m *domainMatcher) Match(host HostInfo) bool {
-	name, err := idna.ToUnicode(host.Name)
-	if err != nil {
-		name = host.Name
-	}
+	name := normalizeDomain(host.Name)
 	switch m.Mode {
 	case domainMatchExact:
 		return name == m.Pattern

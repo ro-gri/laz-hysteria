@@ -118,7 +118,7 @@ type geositeMatcher struct {
 	Attrs []string
 }
 
-func (m *geositeMatcher) matchDomain(domain geositeDomain, host HostInfo) bool {
+func (m *geositeMatcher) matchDomain(domain geositeDomain, host HostInfo, normalizedName string) bool {
 	// Match attributes first
 	if len(m.Attrs) > 0 {
 		if len(domain.Attrs) == 0 {
@@ -139,12 +139,12 @@ func (m *geositeMatcher) matchDomain(domain geositeDomain, host HostInfo) bool {
 			return domain.Regex.MatchString(host.Name)
 		}
 	case geositeDomainFull:
-		return host.Name == domain.Value
+		return normalizedName == domain.Value
 	case geositeDomainRoot:
-		if host.Name == domain.Value {
+		if normalizedName == domain.Value {
 			return true
 		}
-		return strings.HasSuffix(host.Name, "."+domain.Value)
+		return strings.HasSuffix(normalizedName, "."+domain.Value)
 	default:
 		return false
 	}
@@ -152,8 +152,11 @@ func (m *geositeMatcher) matchDomain(domain geositeDomain, host HostInfo) bool {
 }
 
 func (m *geositeMatcher) Match(host HostInfo) bool {
+	// Normalize once per lookup, not once per geosite record. Plain/regex
+	// continue to inspect the original name.
+	name := normalizeDomain(host.Name)
 	for _, domain := range m.Domains {
-		if m.matchDomain(domain, host) {
+		if m.matchDomain(domain, host, name) {
 			return true
 		}
 	}
@@ -183,13 +186,13 @@ func newGeositeMatcher(list *v2geo.GeoSite, attrs []string) (*geositeMatcher, er
 		case v2geo.Domain_Full:
 			domains[i] = geositeDomain{
 				Type:  geositeDomainFull,
-				Value: domain.Value,
+				Value: normalizeDomain(domain.Value),
 				Attrs: domainAttributeToMap(domain.Attribute),
 			}
 		case v2geo.Domain_RootDomain:
 			domains[i] = geositeDomain{
 				Type:  geositeDomainRoot,
-				Value: domain.Value,
+				Value: normalizeDomain(domain.Value),
 				Attrs: domainAttributeToMap(domain.Attribute),
 			}
 		default:
